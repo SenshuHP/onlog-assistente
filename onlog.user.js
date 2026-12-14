@@ -1,16 +1,17 @@
 // ==UserScript==
 // @name         Assistente de Despacho OnLog
 // @namespace    assistente.onlog
-// @version      1.3.2
+// @version      1.3.3
 // @description  Seleciona produtos, calcula a menor caixa com encaixe confirmado, peso estimado, valor declarado e copia pedido e cotação exibida.
 // @match        https://conecta.log.br/admin.php*
 // @run-at       document-idle
 // @grant        none
 // @noframes
+// @updateURL    https://raw.githubusercontent.com/SenshuHP/onlog-assistente/main/onlog.user.js
+// @downloadURL  https://raw.githubusercontent.com/SenshuHP/onlog-assistente/main/onlog.user.js
 // ==/UserScript==
 // Distribuição GitHub: instalar a partir da URL Raw permanente da branch.
-// Sem @updateURL/@downloadURL explícitas, o Tampermonkey pode usar a URL de instalação.
-// Para fixar essas URLs, inserir ambas no cabeçalho após definir o repositório.
+// Atualizações automáticas pela URL Raw definida no cabeçalho.
 (function(){
 'use strict';
 // Dimensões em milímetros; peso em gramas; valor em centavos.
@@ -104,7 +105,7 @@ const CSS=`
 @media(max-width:500px){:host{right:8px;bottom:8px;max-width:calc(100vw - 16px)}.panel{max-height:calc(100dvh - 16px);width:calc(100vw - 16px)}}
 `;
 const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9 5-9-5m9 5v9M3 8l9-5 9 5v10l-9 4-9-4zM7.5 5.5l9 5"/></svg>';
-function mount(){if(document.getElementById(rootId))return;const host=document.createElement('div');host.id=rootId;const sh=host.attachShadow({mode:'open'});sh.innerHTML=`<style>${CSS}</style><div class="quickbar"><button type="button" class="quick copy-order">Copiar pedido</button><button type="button" class="quick copy-quote">Cotar frete</button><button class="launch" type="button" aria-expanded="false">${icon}<span>Assistente OnLog</span><small>▲</small></button></div><section class="panel" role="region" aria-label="Assistente de despacho" hidden><header class="head">${icon}<div><strong>Assistente de despacho</strong><small>ONLOG · V1.3.2</small></div><div class="spacer"></div><button type="button" class="iconbtn" title="Minimizar" aria-label="Minimizar">−</button></header><div class="list"><div class="listhead"><span>PRODUTO</span><span>QUANTIDADE</span></div><div class="rows"></div></div><footer class="footer"><div class="summary"><div class="metric"><span>Unidades</span><strong id="units">0</strong></div><div class="metric"><span>Peso estimado</span><strong id="weight">—</strong></div><div class="metric"><span>Valor declarado</span><strong id="value">R$ 0,00</strong></div></div><div class="boxrow"><div class="boxdetails"><span class="smalllabel" id="boxlabel">Caixa recomendada</span><strong id="boxname" style="display:block">Selecione produtos</strong><small id="boxdims"></small></div><select id="boxchoice" aria-label="Escolher caixa alternativa" hidden></select></div><div class="status" role="status" hidden></div><div class="actions"><button type="button" class="clear">Limpar</button><button type="button" class="primary" disabled>Preencher OnLog</button></div><p class="footnote">Peso estimado: produtos + caixa. Confira peso, medidas e valor real antes de salvar.</p></footer></section><div class="toast" role="status" hidden></div>`;
+function mount(){if(document.getElementById(rootId))return;const host=document.createElement('div');host.id=rootId;const sh=host.attachShadow({mode:'open'});sh.innerHTML=`<style>${CSS}</style><div class="quickbar"><button type="button" class="quick copy-order">Copiar pedido</button><button type="button" class="quick copy-quote">Cotar frete</button><button class="launch" type="button" aria-expanded="false">${icon}<span>Assistente OnLog</span><small>▲</small></button></div><section class="panel" role="region" aria-label="Assistente de despacho" hidden><header class="head">${icon}<div><strong>Assistente de despacho</strong><small>ONLOG · V1.3.3</small></div><div class="spacer"></div><button type="button" class="iconbtn" title="Minimizar" aria-label="Minimizar">−</button></header><div class="list"><div class="listhead"><span>PRODUTO</span><span>QUANTIDADE</span></div><div class="rows"></div></div><footer class="footer"><div class="summary"><div class="metric"><span>Unidades</span><strong id="units">0</strong></div><div class="metric"><span>Peso estimado</span><strong id="weight">—</strong></div><div class="metric"><span>Valor declarado</span><strong id="value">R$ 0,00</strong></div></div><div class="boxrow"><div class="boxdetails"><span class="smalllabel" id="boxlabel">Caixa recomendada</span><strong id="boxname" style="display:block">Selecione produtos</strong><small id="boxdims"></small></div><select id="boxchoice" aria-label="Escolher caixa alternativa" hidden></select></div><div class="status" role="status" hidden></div><div class="actions"><button type="button" class="clear">Limpar</button><button type="button" class="primary" disabled>Preencher OnLog</button></div><p class="footnote">Peso estimado: produtos + caixa. Confira peso, medidas e valor real antes de salvar.</p></footer></section><div class="toast" role="status" hidden></div>`;
  const $=s=>sh.querySelector(s);const launch=$('.launch'),panel=$('.panel'),list=$('.rows'),apply=$('.primary'),choice=$('#boxchoice'),status=$('.status'),toast=$('.toast');let q=PRODUCTS.map(()=>0),custom=PRODUCTS.map(()=>false),invalid=PRODUCTS.map(()=>false),result=null,selected=null,timer=0,toastTimer=0,rows=[];let lastKey='',lastApplied=null,quoteDirty=false;const quickbar=$('.quickbar');
  function message(s=''){status.textContent=s;status.hidden=!s;}
  function showToast(s){clearTimeout(toastTimer);toast.textContent=s;toast.hidden=false;toastTimer=setTimeout(()=>toast.hidden=true,4500);}
